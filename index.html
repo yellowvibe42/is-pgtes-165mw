@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ИС ПГТЭС 165 МВт — МЭ РК</title>
+<style>
+  :root {
+    --blue: #1a56db;
+    --blue-light: #e8f0fe;
+    --green: #0f9d58;
+    --green-light: #e6f4ea;
+    --red: #d93025;
+    --red-light: #fce8e6;
+    --yellow: #f9ab00;
+    --yellow-light: #fef7e0;
+    --gray: #5f6368;
+    --gray-light: #f1f3f4;
+    --border: #dadce0;
+    --white: #fff;
+    --text: #202124;
+    --sidebar-w: 240px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; color: var(--text); font-size: 14px; }
+
+  /* Layout */
+  .app { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-w); background: #1a1f36; color: #c8cfe8;
+    position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; z-index: 100;
+    display: flex; flex-direction: column;
+  }
+  .sidebar-logo { padding: 20px 16px 8px; border-bottom: 1px solid #2d3555; }
+  .sidebar-logo h2 { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; }
+  .sidebar-logo p { font-size: 11px; color: #8892b0; margin-top: 4px; }
+  .sidebar-nav { padding: 8px 0; flex: 1; }
+  .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #4a5568; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px; cursor: pointer; border-radius: 0;
+    font-size: 13px; color: #c8cfe8; transition: all .15s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: #2d3555; color: #fff; }
+  .nav-item.active { background: #2d3555; color: #fff; border-left-color: var(--blue); }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer { padding: 12px 16px; border-top: 1px solid #2d3555; font-size: 11px; color: #4a5568; }
+
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+  .topbar {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 56px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-size: 16px; font-weight: 600; }
+  .topbar-badges { display: flex; gap: 8px; }
+  .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-yellow { background: var(--yellow-light); color: #b06000; }
+  .badge-red { background: var(--red-light); color: var(--red); }
+
+  .content { padding: 24px; flex: 1; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; }
+
+  /* Stat cards */
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat-label { font-size: 12px; color: var(--gray); margin-bottom: 6px; }
+  .stat-value { font-size: 24px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--gray); margin-top: 4px; }
+  .stat-blue .stat-value { color: var(--blue); }
+  .stat-green .stat-value { color: var(--green); }
+  .stat-yellow .stat-value { color: var(--yellow); }
+  .stat-red .stat-value { color: var(--red); }
+
+  /* Progress */
+  .progress-wrap { margin: 8px 0; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .progress-bar { height: 8px; background: #e8eaed; border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width .5s; }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+  .tl-item { position: relative; padding: 0 0 20px 20px; }
+  .tl-dot {
+    position: absolute; left: -17px; top: 2px;
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--border); background: var(--white);
+  }
+  .tl-dot.done { background: var(--green); border-color: var(--green); }
+  .tl-dot.active { background: var(--blue); border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-light); }
+  .tl-dot.pending { background: var(--white); border-color: var(--border); }
+  .tl-dot.milestone { background: var(--yellow); border-color: var(--yellow); width: 16px; height: 16px; left: -18px; }
+  .tl-date { font-size: 11px; color: var(--gray); margin-bottom: 2px; }
+  .tl-title { font-size: 13px; font-weight: 600; }
+  .tl-desc { font-size: 12px; color: var(--gray); margin-top: 2px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--gray-light); padding: 10px 12px; text-align: left; font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 12px; border-bottom: 1px solid #f1f3f4; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbfc; }
+
+  /* Checklist */
+  .checklist-block { margin-bottom: 24px; }
+  .block-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 8px 8px 0 0; cursor: pointer;
+  }
+  .block-header h3 { font-size: 14px; font-weight: 700; color: var(--white); }
+  .block-header .block-count { font-size: 12px; color: rgba(255,255,255,.8); }
+  .block-A { background: #1a56db; }
+  .block-B { background: #0f9d58; }
+  .block-C { background: #9334ea; }
+  .block-D { background: #d93025; }
+  .block-items { border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid #f1f3f4; transition: background .1s;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:hover { background: #fafbfc; }
+  .check-item input[type=checkbox] { width: 16px; height: 16px; margin-top: 1px; cursor: pointer; accent-color: var(--blue); }
+  .check-item.checked { opacity: .7; }
+  .check-item.checked .item-title { text-decoration: line-through; color: var(--gray); }
+  .item-title { font-size: 13px; font-weight: 600; }
+  .item-meta { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .item-badges { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .item-tag { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+  .tag-red { background: var(--red-light); color: var(--red); }
+  .tag-yellow { background: var(--yellow-light); color: #8a5a00; }
+  .tag-blue { background: var(--blue-light); color: var(--blue); }
+  .tag-green { background: var(--green-light); color: var(--green); }
+
+  /* Risk matrix */
+  .risk-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-bottom: 1px solid var(--border); }
+  .risk-row:last-child { border-bottom: none; }
+  .risk-prob { width: 90px; font-size: 12px; }
+  .risk-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 2px; flex-shrink: 0; }
+  .risk-high .risk-dot { background: var(--red); }
+  .risk-med .risk-dot { background: var(--yellow); }
+  .risk-low .risk-dot { background: var(--green); }
+  .risk-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .risk-action { font-size: 12px; color: var(--gray); }
+
+  /* Params */
+  .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .param-item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .param-item:nth-child(odd) { padding-right: 24px; border-right: 1px solid var(--border); }
+  .param-item:nth-child(even) { padding-left: 24px; }
+  .param-label { font-size: 12px; color: var(--gray); }
+  .param-value { font-size: 13px; font-weight: 700; text-align: right; }
+
+  /* Scenario */
+  .scenario-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .sc-card { border-radius: 8px; padding: 16px; }
+  .sc-opt { background: var(--green-light); border: 1px solid #b7dfca; }
+  .sc-base { background: var(--blue-light); border: 1px solid #b3cef6; }
+  .sc-pess { background: var(--red-light); border: 1px solid #f5c3c0; }
+  .sc-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .sc-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(0,0,0,.07); }
+  .sc-row:last-child { border-bottom: none; font-weight: 700; }
+
+  /* Pricing */
+  .price-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .price-card { border-radius: 8px; border: 2px solid var(--border); padding: 16px; }
+  .price-card.recommended { border-color: var(--blue); }
+  .price-rec-badge { background: var(--blue); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 8px; }
+  .price-name { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .price-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .price-row:last-child { border-bottom: none; }
+
+  /* Contacts */
+  .contact-card { display: flex; gap: 16px; align-items: flex-start; padding: 12px; border-bottom: 1px solid var(--border); }
+  .contact-icon { width: 40px; height: 40px; border-radius: 8px; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .contact-name { font-size: 13px; font-weight: 700; }
+  .contact-role { font-size: 12px; color: var(--gray); }
+  .contact-url { font-size: 12px; color: var(--blue); margin-top: 2px; }
+
+  /* Alerts */
+  .alert { padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .alert-blue { background: var(--blue-light); border-left: 4px solid var(--blue); }
+  .alert-green { background: var(--green-light); border-left: 4px solid var(--green); }
+  .alert-yellow { background: var(--yellow-light); border-left: 4px solid var(--yellow); }
+  .alert-red { background: var(--red-light); border-left: 4px solid var(--red); }
+
+  /* Section heading */
+  .section-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .section-sub { font-size: 13px; color: var(--gray); margin-bottom: 20px; }
+
+  /* IS structure accordion */
+  .accord-item { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+  .accord-head { padding: 12px 16px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: var(--gray-light); font-weight: 600; font-size: 13px; }
+  .accord-body { padding: 12px 16px; font-size: 13px; display: none; line-height: 1.6; }
+  .accord-body.open { display: block; }
+
+  /* Overview progress bar colors */
+  .fill-blue { background: var(--blue); }
+  .fill-green { background: var(--green); }
+  .fill-yellow { background: var(--yellow); }
+  .fill-red { background: var(--red); }
+
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .text-sm { font-size: 12px; color: var(--gray); }
+  .text-bold { font-weight: 700; }
+  .mt-8 { margin-top: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 48px; }
+    .nav-item span, .nav-section, .sidebar-logo p, .sidebar-logo h2 { display: none; }
+    .main { margin-left: 48px; }
+    .grid-2, .grid-3, .grid-4, .scenario-cards, .price-cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h2>ИС ПГТЭС 165 МВт</h2>
+    <p>Министерство энергетики РК</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Главное</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span><span>Дашборд</span>
+    </div>
+    <div class="nav-item" onclick="showPage('timeline')">
+      <span class="icon">📅</span><span>Дорожная карта</span>
+    </div>
+    <div class="nav-section">Документы</div>
+    <div class="nav-item" onclick="showPage('checklist')">
+      <span class="icon">✅</span><span>Чек-лист документов</span>
+    </div>
+    <div class="nav-item" onclick="showPage('pricing')">
+      <span class="icon">💰</span><span>Ценовые предложения</span>
+    </div>
+    <div class="nav-section">Анализ</div>
+    <div class="nav-item" onclick="showPage('project')">
+      <span class="icon">⚡</span><span>Параметры ПГТЭС</span>
+    </div>
+    <div class="nav-item" onclick="showPage('risks')">
+      <span class="icon">⚠️</span><span>Риски и сценарии</span>
+    </div>
+    <div class="nav-item" onclick="showPage('agreement')">
+      <span class="icon">📝</span><span>Структура ИС</span>
+    </div>
+    <div class="nav-section">Справочник</div>
+    <div class="nav-item" onclick="showPage('legal')">
+      <span class="icon">⚖️</span><span>Правовая база</span>
+    </div>
+    <div class="nav-item" onclick="showPage('contacts')">
+      <span class="icon">🏛️</span><span>Органы и контакты</span>
+    </div>
+  </div>
+  <div class="sidebar-footer">v1.0 · 18.06.2026</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Дашборд проекта</div>
+    <div class="topbar-badges">
+      <span class="badge badge-blue">Старт: 22.06.2026</span>
+      <span class="badge badge-green">Подписание: 22.12.2026</span>
+      <span class="badge badge-yellow">230 дней</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="section-title">Обзор проекта</div>
+      <div class="section-sub">Инвестиционное соглашение · ПГТЭС 165 МВт · Республика Казахстан</div>
+
+      <div class="grid-4 mb-16">
+        <div class="stat-card stat-blue">
+          <div class="stat-label">Мощность станции</div>
+          <div class="stat-value">165 МВт</div>
+          <div class="stat-sub">Парогазовая ТЭС</div>
+        </div>
+        <div class="stat-card stat-green">
+          <div class="stat-label">Срок действия ИС</div>
+          <div class="stat-value">20–25 лет</div>
+          <div class="stat-sub">С даты вступления в силу</div>
+        </div>
+        <div class="stat-card stat-yellow">
+          <div class="stat-label">Объём инвестиций</div>
+          <div class="stat-value">250–330</div>
+          <div class="stat-sub">млн. тенге ориентировочно</div>
+        </div>
+        <div class="stat-card stat-red">
+          <div class="stat-label">Срок строительства</div>
+          <div class="stat-value">27–30</div>
+          <div class="stat-sub">месяцев</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📈 Прогресс по этапам</div>
+          <div class="progress-wrap">
+            <div class="progress-label"><span>Этап 0: Подготовка документов</span><span id="prog0">0%</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-blue" id="bar0" style="width:0%"></div></div>
+          </div>
+          <div class="progress-wrap mt-8">
+            <div class="progress-label"><span>Этап 1: Подача в МЭ РК</span><span>19.08.2026</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-green" style="width:0%"></div></div>
+          </div>
+          <div class="progress-wrap mt-8">
+            <div class="progress-label"><span>Этап 2: Рассмотрение Советом рынка</span><span>20 р.д.</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-yellow" style="width:0%"></div></div>
+          </div>
+          <div class="progress-wrap mt-8">
+            <div class="progress-label"><span>Этап 3: Госэкспертиза МЭ РК</span><span>30 р.д.</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-red" style="width:0%"></div></div>
+          </div>
+          <div class="progress-wrap mt-8">
+            <div class="progress-label"><span>Этап 4–5: Подписание и регистрация</span><span>22.12.2026</span></div>
+            <div class="progress-bar"><div class="progress-fill fill-blue" style="width:0%"></div></div>
+          </div>
+          <div class="mt-8 text-sm" id="checklist-summary">Отметьте документы в разделе «Чек-лист» для расчёта прогресса</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🗓️ Ключевые вехи</div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot milestone"></div>
+              <div class="tl-date">22 июня 2026</div>
+              <div class="tl-title">⭐ СТАРТ подготовки документов</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">18 августа 2026</div>
+              <div class="tl-title">Финализация полного пакета</div>
+              <div class="tl-desc">~90–125 листов + USB-носитель</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">19 августа 2026</div>
+              <div class="tl-title">⭐ Подача документов в МЭ РК</div>
+              <div class="tl-desc">Личная явка, получение расписки</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">21 сентября 2026</div>
+              <div class="tl-title">✅ Заключение Совета рынка</div>
+              <div class="tl-desc">20 рабочих дней с 26.08</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">10 ноября 2026</div>
+              <div class="tl-title">✅ Заключение госэкспертизы</div>
+              <div class="tl-desc">30 рабочих дней (базовый сценарий)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">22 декабря 2026</div>
+              <div class="tl-title">⭐ ПОДПИСАНИЕ ИС</div>
+              <div class="tl-desc">МЭ РК + ЭПО, 3 оригинала</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">7 февраля 2027</div>
+              <div class="tl-title">✅ ИС ВСТУПАЕТ В СИЛУ</div>
+              <div class="tl-desc">После регистрации в Минюсте</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">📋 Документы по блокам</div>
+          <table>
+            <tr><th>Блок</th><th>Документов</th><th>Статус</th></tr>
+            <tr><td><span class="badge badge-red">А</span> Статус ЭПО</td><td>10 докум.</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+            <tr><td><span class="badge badge-blue">Б</span> Форма программы</td><td>2 докум.</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+            <tr><td><span class="badge badge-blue">В</span> Ценовые предл.</td><td>3×2 экз.</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+            <tr><td><span class="badge badge-yellow">Г</span> Вспомогательные</td><td>7 докум.</td><td><span class="badge badge-yellow">По возможности</span></td></tr>
+          </table>
+          <div class="mt-8 text-sm">Итого: ~90–125 листов + USB</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💡 Финансовые ориентиры</div>
+          <table>
+            <tr><th>Показатель</th><th>Ориентир</th></tr>
+            <tr><td>Стоимость 1 МВт</td><td class="text-bold">1,5–2,0 млн ₸</td></tr>
+            <tr><td>Общие инвестиции</td><td class="text-bold">250–330 млн ₸</td></tr>
+            <tr><td>IRR проекта</td><td class="text-bold">8–15% год.</td></tr>
+            <tr><td>Окупаемость</td><td class="text-bold">10–15 лет</td></tr>
+            <tr><td>Тариф (ориент.)</td><td class="text-bold">12–15 тыс. ₸/МВт·мес</td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚠️ Топ-3 риска</div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);flex-shrink:0;"></span>
+              <strong style="font-size:13px;">Замечания Совета рынка</strong>
+            </div>
+            <div class="text-sm">Вероятность 25% · +1 неделя · Консультация до подачи</div>
+          </div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);flex-shrink:0;"></span>
+              <strong style="font-size:13px;">Задержки госэкспертизы</strong>
+            </div>
+            <div class="text-sm">Вероятность 20% · +2–3 нед · Быстрые ответы ≤ 2 дня</div>
+          </div>
+          <div style="padding:8px 0;">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+              <span style="width:10px;height:10px;border-radius:50%;background:var(--yellow);flex-shrink:0;"></span>
+              <strong style="font-size:13px;">Отклонение пакета</strong>
+            </div>
+            <div class="text-sm">Вероятность 15% · +1–2 нед · Проверка по чек-листу</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="page" id="page-timeline">
+      <div class="section-title">Календарная дорожная карта</div>
+      <div class="section-sub">Полный план от старта до вступления ИС в силу · 230 календарных дней</div>
+
+      <div class="alert alert-blue">
+        <span>ℹ️</span>
+        <div>Общая продолжительность: <strong>~230 календарных дней (8 месяцев)</strong> · Старт: 22.06.2026 · Вступление в силу: 07.02.2027</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📌 Этап 0: Подготовка документов (22.06–18.08.2026)</div>
+          <table>
+            <tr><th>Подэтап</th><th>Дни</th><th>Ответств.</th><th>Дата</th></tr>
+            <tr><td>0.1 Блок А — статус ЭПО</td><td>18</td><td>Юр. отдел</td><td>10.07</td></tr>
+            <tr><td>0.2 Форма параметров (Б-1)</td><td>23</td><td>Техотдел</td><td>15.07</td></tr>
+            <tr><td>0.3 Три ценовых предложения</td><td>52</td><td>Финотдел</td><td>12.08</td></tr>
+            <tr><td>0.4 Техническое описание</td><td>40</td><td>Техотдел</td><td>31.07</td></tr>
+            <tr><td>0.5 Финансовые отчёты</td><td>42</td><td>Финотдел</td><td>02.08</td></tr>
+            <tr><td>0.6 Письмо Акимата</td><td>42</td><td>Юр. + Акимат</td><td>05.08</td></tr>
+            <tr><td>0.7 Письмо Министру</td><td>46</td><td>Гендиректор</td><td>15.08</td></tr>
+            <tr><td>0.8 Тех. условия ОРЭМ</td><td>50</td><td>Техотдел</td><td>10.08</td></tr>
+            <tr><td>0.9 Финальная проверка + USB</td><td>5</td><td>Юр. отдел</td><td>18.08</td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📌 Этапы рассмотрения (19.08–07.02.2027)</div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot milestone"></div>
+              <div class="tl-date">19.08.2026 (понедельник)</div>
+              <div class="tl-title">Подача документов в МЭ РК</div>
+              <div class="tl-desc">Личная явка, расписка, рег. номер</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">26.08.2026 — День 1</div>
+              <div class="tl-title">Р-1: Проверка полноты (дни 1–5)</div>
+              <div class="tl-desc">26–30 августа</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">02.09–11.09.2026 — Дни 6–13</div>
+              <div class="tl-title">Р-2: Анализ ТЭП</div>
+              <div class="tl-desc">Сравнение ценовых предложений</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">09.09–13.09.2026 — Дни 14–15</div>
+              <div class="tl-title">Р-3: Согласование с ЭПО</div>
+              <div class="tl-desc">Встреча, обсуждение, уточнение</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">16.09–21.09.2026 — Дни 16–20</div>
+              <div class="tl-title">Р-4: Подготовка заключения</div>
+              <div class="tl-desc">Подписание руководителем Совета</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">22.09.2026</div>
+              <div class="tl-title">✅ Передача на госэкспертизу</div>
+              <div class="tl-desc">30 р.д. · до 10.11.2026</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">01.11–22.12.2026</div>
+              <div class="tl-title">Подготовка и подписание ИС</div>
+              <div class="tl-desc">Проект → согласование → подписание</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot pending"></div>
+              <div class="tl-date">24.12.2026–07.02.2027</div>
+              <div class="tl-title">Регистрация в Минюсте</div>
+              <div class="tl-desc">→ Публикация → Вступление в силу</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📆 Детальный календарь рассмотрения Советом рынка</div>
+        <table>
+          <tr><th>Дата</th><th>День</th><th>Этап</th><th>Действие</th></tr>
+          <tr><td>19.08 (пн)</td><td>Подача</td><td>—</td><td>Подача документов в МЭ РК, расписка</td></tr>
+          <tr><td>20–22.08</td><td>Передача</td><td>—</td><td>Направление в Совет рынка, регистрация</td></tr>
+          <tr><td>23.08 (пт)</td><td>День 0</td><td>—</td><td>Официальная регистрация пакета</td></tr>
+          <tr style="background:#e8f0fe"><td><strong>26.08 (пн)</strong></td><td><strong>День 1</strong></td><td><strong>Р-1</strong></td><td><strong>Начало проверки полноты документов</strong></td></tr>
+          <tr><td>30.08 (пт)</td><td>День 5</td><td>Р-1</td><td>✅ Полнота подтверждена → переход к Р-2</td></tr>
+          <tr><td>02.09 (пн)</td><td>День 6</td><td>Р-2</td><td>Начало анализа ценовых предложений</td></tr>
+          <tr><td>06.09 (пт)</td><td>День 10</td><td>Р-2</td><td>Предварительные итоги анализа</td></tr>
+          <tr><td>10.09 (вт)</td><td>День 12</td><td>Р-3</td><td>Встреча с ЭПО, обсуждение</td></tr>
+          <tr><td>13.09 (пт)</td><td>День 15</td><td>Р-3</td><td>Завершение согласования</td></tr>
+          <tr><td>16.09 (пн)</td><td>День 16</td><td>Р-4</td><td>Подготовка черновика заключения</td></tr>
+          <tr><td>20.09 (пт)</td><td>День 20</td><td>Р-4</td><td>Подписание заключения</td></tr>
+          <tr style="background:#e6f4ea"><td><strong>21.09 (пн)</strong></td><td></td><td><strong>✅</strong></td><td><strong>Заключение направлено в МЭ РК и ЭПО</strong></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="page" id="page-checklist">
+      <div class="section-title">Чек-лист документов</div>
+      <div class="section-sub">Полный пакет для подачи в МЭ РК · Дедлайн подачи: 19 августа 2026 г.</div>
+
+      <div class="alert alert-yellow">
+        <span>⚠️</span>
+        <div>Итоговый пакет: <strong>~90–125 листов бумаги + USB-носитель с PDF-копиями всех документов</strong></div>
+      </div>
+
+      <div style="margin-bottom:16px; display:flex; gap:12px; align-items:center;">
+        <div style="font-size:13px; color:var(--gray);">Готово: <strong id="check-count">0 / 22</strong></div>
+        <div class="progress-bar" style="flex:1; height:10px;"><div class="progress-fill fill-blue" id="check-bar" style="width:0%"></div></div>
+        <div style="font-size:13px; font-weight:700;" id="check-pct">0%</div>
+      </div>
+
+      <!-- Block A -->
+      <div class="checklist-block">
+        <div class="block-header block-A" onclick="toggleBlock('blockA')">
+          <h3>🔴 Блок А — Документы, подтверждающие статус ЭПО</h3>
+          <span class="block-count" id="countA">0 / 10 готово</span>
+        </div>
+        <div class="block-items" id="blockA">
+          <div class="check-item" id="ci-A1">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-1 · Свидетельство о государственной регистрации</div>
+              <div class="item-meta">1 экз. · каз + рус · нотариально · содержит БИН</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-blue">Нотариально</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A2">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-2 · Лицензия на производство электроэнергии</div>
+              <div class="item-meta">1 экз. · каз + рус · нотариально · действующая · если < 12 мес. — подтвердить продление</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-blue">Нотариально</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A3">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-3 · Выписка из Реестра лиц (ЕЦМОН)</div>
+              <div class="item-meta">1 экз. · оригинал · актуальность ≤ 30 дней · имена, адреса, ОКВЭД</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-yellow">≤ 30 дней</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A4">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-4 · Устав организации (последняя редакция)</div>
+              <div class="item-meta">1 экз. · каз + рус · нотариально · с изменениями</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-blue">Нотариально</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A5">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-5 · Протокол/приказ о назначении руководителя</div>
+              <div class="item-meta">1 экз. · каз + рус · печать ЭПО · актуальный</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A6">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-6 · Доверенность уполномоченного представителя</div>
+              <div class="item-meta">1 экз. · каз + рус · печать + подпись руководителя · на подачу документов</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A7">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-7 · Справка об отсутствии налоговой задолженности</div>
+              <div class="item-meta">1 экз. · оригинал · актуальность ≤ 30 дней · от налогового органа</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-yellow">≤ 30 дней</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A8">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-8 · Справка об отсутствии задолженности перед государством</div>
+              <div class="item-meta">1 экз. · оригинал · актуальность ≤ 30 дней · по взносам, штрафам</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-yellow">≤ 30 дней</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A9">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-9 · Уведомление о наличии электрических станций в составе ЭПО</div>
+              <div class="item-meta">1 экз. · каз + рус · список всех станций: мощность, год ввода</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-A10">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">А-10 · Бухгалтерские отчёты за 3 последних года (2023–2025)</div>
+              <div class="item-meta">1 комплект · каз + рус · аудит + печать · баланс + ОПУ</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-blue">Аудит</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block B -->
+      <div class="checklist-block">
+        <div class="block-header block-B" onclick="toggleBlock('blockB')">
+          <h3>🔴 Блок Б — Форма и информация об инвестиционной программе</h3>
+          <span class="block-count" id="countB">0 / 2 готово</span>
+        </div>
+        <div class="block-items" id="blockB">
+          <div class="check-item" id="ci-B1">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Б-1 · Форма информации об основных параметрах инвестиционной программы</div>
+              <div class="item-meta">2 экз. · каз + рус · печать + подпись · Приложение к Приказу №416</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-B2">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Б-2 · Сопроводительное письмо с перечнем документов</div>
+              <div class="item-meta">1 экз. · каз + рус · печать + подпись руководителя</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block C -->
+      <div class="checklist-block">
+        <div class="block-header block-C" onclick="toggleBlock('blockC')">
+          <h3>🔴 Блок В — Три ценовых предложения</h3>
+          <span class="block-count" id="countC">0 / 3 готово</span>
+        </div>
+        <div class="block-items" id="blockC">
+          <div class="check-item" id="ci-C1">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">В-1 · Вариант 1: Консервативное ценовое предложение</div>
+              <div class="item-meta">2 экз. · каз + рус · печать ЭПО · 15–20 листов А4 · 100% собственные средства</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-C2">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">В-2 · Вариант 2: Стандартное ценовое предложение</div>
+              <div class="item-meta">2 экз. · каз + рус · печать ЭПО · 15–20 листов А4 · 50%/50% собственные/заёмные</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span><span class="item-tag tag-blue">Рекомендуется</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-C3">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">В-3 · Вариант 3: Агрессивное ценовое предложение</div>
+              <div class="item-meta">2 экз. · каз + рус · печать ЭПО · 15–20 листов А4 · 20–30% собственные, 70–80% заёмные</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Block D -->
+      <div class="checklist-block">
+        <div class="block-header block-D" onclick="toggleBlock('blockD')">
+          <h3>🟡 Блок Г — Вспомогательные и подтверждающие документы</h3>
+          <span class="block-count" id="countD">0 / 7 готово</span>
+        </div>
+        <div class="block-items" id="blockD">
+          <div class="check-item" id="ci-D1">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-1 · Письмо банка о готовности финансирования</div>
+              <div class="item-meta">1 экз. · каз + рус · оригинал от банка · объём кредита, ставка, срок</div>
+              <div class="item-badges"><span class="item-tag tag-red">Обязательно</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D2">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-2 · Письмо поддержки Акимата города</div>
+              <div class="item-meta">1 экз. · каз + рус · оригинал на фирменном бланке Акимата</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D3">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-3 · Технические условия подключения к сетям</div>
+              <div class="item-meta">1 экз. · оригинал от ОРЭМ (KEGOC)</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D4">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-4 · Краткое техническое описание объекта</div>
+              <div class="item-meta">1 экз. · каз + рус · 1–2 листа: оборудование, схема, инфраструктура</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D5">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-5 · Описание мероприятий по экологической безопасности</div>
+              <div class="item-meta">1 экз. · каз + рус · 2–3 листа: выбросы, мониторинг, отходы</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D6">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-6 · Предварительное согласование с органами экологии</div>
+              <div class="item-meta">1 экз. · от Минэкологии РК · принципиальное согласие</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+          <div class="check-item" id="ci-D7">
+            <input type="checkbox" onchange="updateChecklist()">
+            <div>
+              <div class="item-title">Г-7 · Электронный носитель (USB/CD) — все документы в PDF</div>
+              <div class="item-meta">1 шт. · оба языка · идентичен бумажному пакету</div>
+              <div class="item-badges"><span class="item-tag tag-yellow">По возможности</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✔️ Финальная проверка перед подачей</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> Все документы на казахском И русском языках
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> Справки не устарели (≤ 30 дней)
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> Все печати и подписи проставлены
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> Три ценовых предложения подписаны и пронумерованы
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> Сопроводительное письмо содержит полный перечень
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;padding:6px;border-radius:4px;border:1px solid var(--border);">
+            <input type="checkbox" style="accent-color:var(--blue);"> USB-носитель с PDF-копиями подготовлен
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRICING -->
+    <div class="page" id="page-pricing">
+      <div class="section-title">Три ценовых предложения</div>
+      <div class="section-sub">Вместо ТЭО — три варианта с разной структурой финансирования</div>
+
+      <div class="alert alert-blue">
+        <span>ℹ️</span>
+        <div>Каждое предложение: <strong>15–20 листов А4</strong> · 2 экземпляра · казахский + русский · печать ЭПО</div>
+      </div>
+
+      <div class="price-cards">
+        <div class="price-card">
+          <div class="price-name">📊 Вариант 1: Консервативный</div>
+          <div class="price-row"><span>Собственные средства</span><strong>100%</strong></div>
+          <div class="price-row"><span>Заёмные средства</span><strong>0%</strong></div>
+          <div class="price-row"><span>Плановый IRR</span><strong>10–12%</strong></div>
+          <div class="price-row"><span>Тариф</span><strong>⬆️ Высокий</strong></div>
+          <div class="price-row"><span>Риск для ЭПО</span><strong style="color:var(--green)">✅ Минимальный</strong></div>
+          <div class="price-row"><span>Привлекательность</span><strong>Приемлемо</strong></div>
+        </div>
+        <div class="price-card recommended">
+          <div class="price-rec-badge">⭐ РЕКОМЕНДУЕТСЯ</div>
+          <div class="price-name">📊 Вариант 2: Стандартный</div>
+          <div class="price-row"><span>Собственные средства</span><strong>50%</strong></div>
+          <div class="price-row"><span>Заёмные средства</span><strong>50%</strong></div>
+          <div class="price-row"><span>Плановый IRR</span><strong>12–15%</strong></div>
+          <div class="price-row"><span>Тариф</span><strong>📊 Средний</strong></div>
+          <div class="price-row"><span>Риск для ЭПО</span><strong style="color:var(--yellow)">⚖️ Умеренный</strong></div>
+          <div class="price-row"><span>Привлекательность</span><strong style="color:var(--blue)">Рекомендуется</strong></div>
+        </div>
+        <div class="price-card">
+          <div class="price-name">📊 Вариант 3: Агрессивный</div>
+          <div class="price-row"><span>Собственные средства</span><strong>20–30%</strong></div>
+          <div class="price-row"><span>Заёмные средства</span><strong>70–80%</strong></div>
+          <div class="price-row"><span>Плановый IRR</span><strong>8–10%</strong></div>
+          <div class="price-row"><span>Тариф</span><strong>⬇️ Низкий</strong></div>
+          <div class="price-row"><span>Риск для ЭПО</span><strong style="color:var(--red)">🔴 Повышенный</strong></div>
+          <div class="price-row"><span>Привлекательность</span><strong>Интересно</strong></div>
+        </div>
+      </div>
+
+      <div class="card mt-8" style="margin-top:16px">
+        <div class="card-title">📋 Обязательная структура каждого варианта</div>
+        <div class="grid-2">
+          <div>
+            <p style="font-size:13px; margin-bottom:8px;"><strong>1. Краткое описание проекта</strong> (1–2 листа)</p>
+            <ul style="font-size:12px; color:var(--gray); padding-left:16px; line-height:2;">
+              <li>Мощность, тип установки, цель мероприятия</li>
+              <li>Основные технико-хозяйственные нормативы</li>
+              <li>Планируемые сроки реализации</li>
+            </ul>
+            <p style="font-size:13px; margin:12px 0 8px;"><strong>2. Финансовая модель</strong> (5–10 листов)</p>
+            <ul style="font-size:12px; color:var(--gray); padding-left:16px; line-height:2;">
+              <li>Объём инвестиций и структура затрат (оборудование, СМР, ПСД, пусконаладка)</li>
+              <li>Источники финансирования (доли, %)</li>
+              <li>Расчёт себестоимости (переменная + постоянная части)</li>
+              <li>Предлагаемый индивидуальный тариф (₸/МВт·месяц)</li>
+              <li>Показатели эффективности: NPV, IRR, срок окупаемости</li>
+            </ul>
+          </div>
+          <div>
+            <p style="font-size:13px; margin-bottom:8px;"><strong>3. Технико-хозяйственные нормативы</strong> (2–3 листа)</p>
+            <ul style="font-size:12px; color:var(--gray); padding-left:16px; line-height:2;">
+              <li>Номинальная мощность: 165 МВт</li>
+              <li>Минимальная техн. мощность: 82,5 МВт (50%)</li>
+              <li>Коэффициент готовности: ≥ 95%</li>
+              <li>КПД (номинальный): 48–52%</li>
+            </ul>
+            <p style="font-size:13px; margin:12px 0 8px;"><strong>4. Подтверждение финансирования</strong> (1–2 листа)</p>
+            <ul style="font-size:12px; color:var(--gray); padding-left:16px; line-height:2;">
+              <li>Письмо банка / собственное подтверждение</li>
+            </ul>
+            <p style="font-size:13px; margin:12px 0 8px;"><strong>5. График реализации</strong> (таблица)</p>
+            <ul style="font-size:12px; color:var(--gray); padding-left:16px; line-height:2;">
+              <li>Фаза подготовки и согласований</li>
+              <li>СМР (год 1–2), пусконаладка, ввод</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">🔍 Критерии оценки Советом рынка</div>
+        <div class="grid-2">
+          <div style="font-size:13px; line-height:2.2;">
+            <div>✅ Финансовая модель — корректность расчётов, обоснованность затрат</div>
+            <div>✅ Подтверждение финансирования — письмо банка, собственные средства ЭПО</div>
+            <div>✅ Реалистичность сроков — технически и организационно обоснованные</div>
+          </div>
+          <div style="font-size:13px; line-height:2.2;">
+            <div>✅ Индивидуальный тариф — обоснован, конкурентоспособен</div>
+            <div>✅ Технико-хозяйственные нормативы — достижимы для ПГТЭС 165 МВт</div>
+            <div>✅ Соответствие плану развития электроэнергетики РК</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECT PARAMS -->
+    <div class="page" id="page-project">
+      <div class="section-title">Технические параметры ПГТЭС</div>
+      <div class="section-sub">Парогазовая теплоэлектростанция 165 МВт · природный газ</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">⚙️ Технические характеристики</div>
+          <div class="param-grid">
+            <div class="param-item"><span class="param-label">Тип установки</span><span class="param-value">ПГТУ</span></div>
+            <div class="param-item"><span class="param-label">Мощность номинальная</span><span class="param-value">165 МВт</span></div>
+            <div class="param-item"><span class="param-label">Мощность минимальная</span><span class="param-value">82,5 МВт</span></div>
+            <div class="param-item"><span class="param-label">КПД номинальный</span><span class="param-value">48–52%</span></div>
+            <div class="param-item"><span class="param-label">КПД при 50% нагрузке</span><span class="param-value">45–48%</span></div>
+            <div class="param-item"><span class="param-label">Коэффициент готовности</span><span class="param-value" style="color:var(--green)">≥ 95%</span></div>
+            <div class="param-item"><span class="param-label">Время пуска (холодный)</span><span class="param-value">30–60 мин</span></div>
+            <div class="param-item"><span class="param-label">Вид топлива</span><span class="param-value">Природный газ</span></div>
+            <div class="param-item"><span class="param-label">Выбросы NOx</span><span class="param-value">≤ 75 мг/Нм³</span></div>
+            <div class="param-item"><span class="param-label">Выбросы CO</span><span class="param-value">≤ 100 мг/Нм³</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💰 Финансовые параметры</div>
+          <div class="param-grid">
+            <div class="param-item"><span class="param-label">Стоимость 1 МВт</span><span class="param-value">1,5–2,0 млн ₸</span></div>
+            <div class="param-item"><span class="param-label">Общие инвестиции</span><span class="param-value">250–330 млн ₸</span></div>
+            <div class="param-item"><span class="param-label">IRR проекта</span><span class="param-value">8–15%</span></div>
+            <div class="param-item"><span class="param-label">Окупаемость</span><span class="param-value">10–15 лет</span></div>
+            <div class="param-item"><span class="param-label">Тариф ориентир.</span><span class="param-value">12–15 тыс. ₸/МВт·мес</span></div>
+            <div class="param-item"><span class="param-label">Срок договора</span><span class="param-value">20–25 лет</span></div>
+            <div class="param-item"><span class="param-label">Срок строительства</span><span class="param-value">27–30 мес.</span></div>
+            <div class="param-item"><span class="param-label">Тип мероприятия</span><span class="param-value">Расширение / Рек.</span></div>
+            <div class="param-item"><span class="param-label">Объём закупки</span><span class="param-value">165 МВт (100%)</span></div>
+            <div class="param-item"><span class="param-label">Индексация тарифа</span><span class="param-value">Ежегодно</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Критерии участия ЭПО</div>
+        <table>
+          <tr><th>Критерий</th><th>Требование</th><th>Допуск</th></tr>
+          <tr><td>Организационно-правовой статус</td><td>Действующее юридическое лицо, зарегистрированное в РК</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+          <tr><td>Профиль деятельности</td><td>Энергопроизводящая организация</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+          <tr><td>Лицензия</td><td>Действующая лицензия на производство электроэнергии</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+          <tr><td>Наличие электростанций</td><td>Минимум одна электрическая станция в составе ЭПО</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+          <tr><td>Локация объекта</td><td>✅ г. Астана или г. Алматы (города республиканского значения)</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+          <tr><td>Финансовое состояние</td><td>Отсутствие задолженности перед бюджетом</td><td><span class="badge badge-red">Обязательно</span></td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✅ Допустимые и недопустимые типы мероприятий</div>
+        <table>
+          <tr><th>Тип</th><th>Описание</th><th>Статус</th></tr>
+          <tr><td>Модернизация</td><td>Замена оборудования на газовое</td><td><span class="badge badge-green">✅ Допускается</span></td></tr>
+          <tr><td>Реконструкция</td><td>Переустройство генерирующих объектов</td><td><span class="badge badge-green">✅ Допускается</span></td></tr>
+          <tr><td>Расширение</td><td>Добавление новых мощностей</td><td><span class="badge badge-green">✅ Допускается</span></td></tr>
+          <tr><td>Комбинированное</td><td>Сочетание нескольких типов</td><td><span class="badge badge-green">✅ Допускается</span></td></tr>
+          <tr><td>Новое строительство без базовой станции</td><td>Создание объекта с нуля</td><td><span class="badge badge-red">❌ Не допускается</span></td></tr>
+          <tr><td>Иное топливо (уголь, мазут)</td><td>Не газовое топливо</td><td><span class="badge badge-red">❌ Не допускается</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RISKS -->
+    <div class="page" id="page-risks">
+      <div class="section-title">Риски и сценарии</div>
+      <div class="section-sub">Анализ рисков и три сценария реализации проекта</div>
+
+      <div class="card">
+        <div class="card-title">📊 Три сценария реализации</div>
+        <div class="scenario-cards">
+          <div class="sc-card sc-opt">
+            <div class="sc-title" style="color:var(--green)">🟢 Оптимистичный</div>
+            <div class="sc-row"><span>Заключение Совета рынка</span><span>11.09.2026</span></div>
+            <div class="sc-row"><span>Заключение экспертизы</span><span>23.10.2026</span></div>
+            <div class="sc-row"><span>Подписание ИС</span><span>15.12.2026</span></div>
+            <div class="sc-row"><span>Вступление в силу</span><span>01.02.2027</span></div>
+            <div class="sc-row"><span>Общий срок</span><span><strong>224 дня</strong></span></div>
+          </div>
+          <div class="sc-card sc-base">
+            <div class="sc-title" style="color:var(--blue)">🔵 Базовый (план)</div>
+            <div class="sc-row"><span>Заключение Совета рынка</span><span>21.09.2026</span></div>
+            <div class="sc-row"><span>Заключение экспертизы</span><span>10.11.2026</span></div>
+            <div class="sc-row"><span>Подписание ИС</span><span>22.12.2026</span></div>
+            <div class="sc-row"><span>Вступление в силу</span><span>07.02.2027</span></div>
+            <div class="sc-row"><span>Общий срок</span><span><strong>230 дней</strong></span></div>
+          </div>
+          <div class="sc-card sc-pess">
+            <div class="sc-title" style="color:var(--red)">🔴 Пессимистичный</div>
+            <div class="sc-row"><span>Заключение Совета рынка</span><span>28.09.2026</span></div>
+            <div class="sc-row"><span>Заключение экспертизы</span><span>20.11.2026</span></div>
+            <div class="sc-row"><span>Подписание ИС</span><span>27.01.2027</span></div>
+            <div class="sc-row"><span>Вступление в силу</span><span>14.03.2027</span></div>
+            <div class="sc-row"><span>Общий срок</span><span><strong>265 дней</strong></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚠️ Карта рисков</div>
+        <table>
+          <tr><th>Риск</th><th>Вероятность</th><th>Влияние</th><th>Меры снижения</th></tr>
+          <tr>
+            <td><strong>Отклонение пакета из-за неполноты</strong></td>
+            <td><span class="badge badge-yellow">Средняя 15%</span></td>
+            <td>⏱️ +1–2 недели</td>
+            <td>Финальная проверка по чек-листу перед подачей</td>
+          </tr>
+          <tr>
+            <td><strong>Замечания Совета рынка по показателям</strong></td>
+            <td><span class="badge badge-yellow">Средняя 25%</span></td>
+            <td>⏱️ +1 неделя</td>
+            <td>Проактивная консультация с МЭ РК до подачи</td>
+          </tr>
+          <tr>
+            <td><strong>Задержки государственной экспертизы</strong></td>
+            <td><span class="badge badge-yellow">Средняя 20%</span></td>
+            <td>⏱️ +2–3 недели</td>
+            <td>Быстрые ответы на запросы (≤ 2 рабочих дня)</td>
+          </tr>
+          <tr>
+            <td><strong>Замечания экспертизы (доработка)</strong></td>
+            <td><span class="badge badge-yellow">Средняя 20%</span></td>
+            <td>⏱️ +1–2 недели</td>
+            <td>Качественная подготовка ценовых предложений</td>
+          </tr>
+          <tr>
+            <td><strong>Разногласия по тексту ИС</strong></td>
+            <td><span class="badge badge-green">Низкая 10%</span></td>
+            <td>⏱️ +2–4 недели</td>
+            <td>Предварительное согласование ключевых условий</td>
+          </tr>
+          <tr>
+            <td><strong>Политические изменения в МЭ РК</strong></td>
+            <td><span class="badge badge-green">Низкая 5%</span></td>
+            <td>⏱️ +1–2 месяца</td>
+            <td>Поддержка на уровне Акимата и письма Министру</td>
+          </tr>
+          <tr>
+            <td><strong>Отрицательное заключение экспертизы</strong></td>
+            <td><span class="badge badge-green">Очень низкая 3%</span></td>
+            <td>⏱️ +2–3 месяца</td>
+            <td>Предварительная консультация, качество документов</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📌 Рекомендации по взаимодействию с органами</div>
+        <div class="grid-2">
+          <div>
+            <div class="alert alert-blue">
+              <span>📅</span><div><strong>Еженедельные рабочие встречи</strong> с МЭ РК / Советом рынка — каждый четверг, 10:00</div>
+            </div>
+            <div class="alert alert-green">
+              <span>⚡</span><div><strong>Ответ на любой запрос органа</strong> — в течение 24–48 часов</div>
+            </div>
+          </div>
+          <div>
+            <div class="alert alert-yellow">
+              <span>✍️</span><div><strong>При получении замечаний</strong> — ответ не позднее 5 рабочих дней</div>
+            </div>
+            <div class="alert alert-blue">
+              <span>👤</span><div><strong>Координатор со стороны ЭПО</strong> — постоянное лицо с правом подписи</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGREEMENT -->
+    <div class="page" id="page-agreement">
+      <div class="section-title">Структура инвестиционного соглашения</div>
+      <div class="section-sub">Содержание ИС · Обязательства сторон · Санкции</div>
+
+      <div class="card">
+        <div class="card-title">📝 Обязательные разделы ИС</div>
+        <div id="accord-container">
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>1. Предмет соглашения</span><span>▼</span></div>
+            <div class="accord-body">Объект ПГТЭС 165 МВт, тип мероприятия (расширение / реконструкция / комбинированное), сроки строительства (~27–30 месяцев), дата ввода в коммерческую эксплуатацию.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>2. Стороны соглашения</span><span>▼</span></div>
+            <div class="accord-body">МЭ РК (уполномоченный орган) и ЭПО (энергопроизводящая организация) — реквизиты, представители, уполномоченные лица.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>3. Правовая основа</span><span>▼</span></div>
+            <div class="accord-body">Закон РК «Об электроэнергетике» (ст. 15-9); Приказ МЭ РК №30836 от 30.11.2022; Приказ МЭ РК №416 от 28.11.2017 (рег. №16098).</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>4. Обязательства МЭ РК</span><span>▼</span></div>
+            <div class="accord-body">
+              • Гарантия покупки согласованного объёма мощности (165 МВт) на весь срок ИС<br>
+              • Выплата по индивидуальному тарифу, стабильность условий<br>
+              • Обеспечение доступа к электросетям через ОРЭМ<br>
+              • Иммунитет от изменений общих тарифных правил<br>
+              • Защита инвестиций согласно законодательству РК
+            </div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>5. Обязательства ЭПО</span><span>▼</span></div>
+            <div class="accord-body">
+              • Строительство ПГТЭС в установленные сроки<br>
+              • Достижение заявленных технико-хозяйственных нормативов<br>
+              • Поддержание коэффициента готовности ≥ 95%<br>
+              • Соблюдение экологических требований (NOx ≤ 75 мг/Нм³, CO ≤ 100 мг/Нм³)<br>
+              • Обеспечение финансирования в согласованном объёме
+            </div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>6. Финансовые условия</span><span>▼</span></div>
+            <div class="accord-body">Объём инвестиций (~250–330 млн. тенге), индивидуальный тариф (12 000–15 000 тенге/МВт·месяц), ежегодная индексация (на уровень инфляции или фиксированный %), порядок выплат.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>7. Технико-хозяйственные нормативы</span><span>▼</span></div>
+            <div class="accord-body">КПД номинальный 48–52%, коэффициент готовности ≥ 95%, мощность 165 МВт (минимальная 82,5 МВт), время пуска 30–60 мин.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>8. График реализации</span><span>▼</span></div>
+            <div class="accord-body">Этапы строительства, ключевые вехи (ввод в коммерческую эксплуатацию), промежуточные контрольные точки, порядок отчётности.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>9. Срок действия</span><span>▼</span></div>
+            <div class="accord-body">20–25 лет с даты вступления в силу (07.02.2027 — базовый сценарий). Условия продления, основания для досрочного расторжения, форс-мажор.</div>
+          </div>
+          <div class="accord-item">
+            <div class="accord-head" onclick="toggleAccord(this)"><span>10. Ответственность и санкции</span><span>▼</span></div>
+            <div class="accord-body">
+              <table style="margin-top:4px">
+                <tr><th>Нарушение</th><th>Санкция</th></tr>
+                <tr><td>Задержка ввода 1–30 дней</td><td>0,1% от объёма инвестиций / месяц</td></tr>
+                <tr><td>Задержка ввода 31–60 дней</td><td>0,5% от объёма инвестиций / месяц</td></tr>
+                <tr><td>Задержка ввода 61–90 дней</td><td>1% от объёма инвестиций / месяц</td></tr>
+                <tr><td>Задержка ввода > 90 дней</td><td>Право расторжения ИС</td></tr>
+                <tr><td>Просрочка платежа МЭ РК > 10 дней</td><td>0,1% в день от суммы платежа</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 Договор о покупке услуги по поддержанию готовности мощности</div>
+        <div class="alert alert-blue" style="margin-bottom:12px"><span>ℹ️</span><div>Подписывается одновременно с ИС или как неотъемлемое приложение</div></div>
+        <table>
+          <tr><th>Параметр</th><th>Значение</th></tr>
+          <tr><td>Объём закупки</td><td><strong>165 МВт (100%)</strong></td></tr>
+          <tr><td>Тариф</td><td>Индивидуальный (по одобренному варианту)</td></tr>
+          <tr><td>Срок договора</td><td>20–25 лет</td></tr>
+          <tr><td>Начало поставки</td><td>С даты ввода в коммерческую эксплуатацию</td></tr>
+          <tr><td>Индексация тарифа</td><td>Ежегодно (уровень инфляции или фиксированный %)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- LEGAL -->
+    <div class="page" id="page-legal">
+      <div class="section-title">Правовая база</div>
+      <div class="section-sub">Нормативные акты, регулирующие заключение ИС на строительство газовых установок</div>
+
+      <div class="card">
+        <div class="card-title">⚖️ Основные нормативные документы</div>
+        <table>
+          <tr><th>№</th><th>Документ</th><th>Номер / Дата</th><th>Значение для проекта</th></tr>
+          <tr>
+            <td>1</td>
+            <td><strong>Закон РК «Об электроэнергетике»</strong></td>
+            <td>Ст. 15-9</td>
+            <td>Основание для заключения ИС на газовые установки</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><strong>Приказ Министра энергетики РК</strong></td>
+            <td>№30836 от 30.11.2022</td>
+            <td>Правила рассмотрения инвестиционных программ по газовым установкам</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><strong>Приказ Министра энергетики РК</strong></td>
+            <td>№416 от 28.11.2017 (рег. №16098)</td>
+            <td>Правила допуска, рассмотрения и отбора инвестиционных программ</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><strong>Положение о МЭ РК</strong></td>
+            <td>Постановление Правительства №994 от 19.09.2014</td>
+            <td>Полномочия Министерства энергетики</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📌 Ключевые нормы ст. 15-9 Закона «Об электроэнергетике»</div>
+        <div class="alert alert-yellow" style="margin-bottom:12px">
+          <span>⚠️</span>
+          <div>Инвестиционные соглашения на строительство газовых генерирующих установок заключаются <strong>исключительно при одновременном соблюдении всех условий:</strong></div>
+        </div>
+        <div style="font-size:13px; line-height:2.4; padding:0 8px;">
+          <div>✅ С <strong>действующими (существующими)</strong> энергопроизводящими организациями</div>
+          <div>✅ Имеющими в составе <strong>электрические станции</strong> (в том числе ТЭЦ)</div>
+          <div>✅ Расположенными в <strong>городах республиканского значения</strong> (Астана, Алматы)</div>
+          <div>✅ В отношении <strong>основного</strong> генерирующего оборудования</div>
+          <div>❌ <strong>НЕ</strong> распространяется на новое строительство без базовой станции</div>
+          <div>❌ <strong>НЕ</strong> распространяется на объекты в областных центрах и районах</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 Ссылки на нормативные документы</div>
+        <table>
+          <tr><th>Документ</th><th>Ссылка на портал Adilet</th></tr>
+          <tr>
+            <td>Приказ МЭ РК №30836 от 30.11.2022</td>
+            <td><a href="https://adilet.zan.kz/rus/docs/V2200030836" target="_blank" style="color:var(--blue)">adilet.zan.kz/rus/docs/V2200030836</a></td>
+          </tr>
+          <tr>
+            <td>Приказ МЭ РК №416 от 28.11.2017 (рег. №16098)</td>
+            <td><a href="https://adilet.zan.kz/rus/docs/V1700016098" target="_blank" style="color:var(--blue)">adilet.zan.kz/rus/docs/V1700016098</a></td>
+          </tr>
+          <tr>
+            <td>Закон РК «Об электроэнергетике»</td>
+            <td><a href="https://adilet.zan.kz/rus/docs/Z980000090" target="_blank" style="color:var(--blue)">adilet.zan.kz/rus/docs/Z980000090</a></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div class="page" id="page-contacts">
+      <div class="section-title">Ответственные органы и контакты</div>
+      <div class="section-sub">Государственные органы, участвующие в процессе заключения ИС</div>
+
+      <div class="card">
+        <div class="card-title">🏛️ Государственные органы</div>
+        <div class="contact-card">
+          <div class="contact-icon">⚡</div>
+          <div>
+            <div class="contact-name">Министерство энергетики РК (МЭ РК)</div>
+            <div class="contact-role">Уполномоченный орган; государственная экспертиза; подписание ИС</div>
+            <div class="contact-url"><a href="https://energo.gov.kz" target="_blank">energo.gov.kz</a></div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">📊</div>
+          <div>
+            <div class="contact-name">Совет рынка электроэнергии</div>
+            <div class="contact-role">Первичная оценка инвестиционных программ · Срок рассмотрения: 20 рабочих дней</div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">🔌</div>
+          <div>
+            <div class="contact-name">ОРЭМ (KEGOC)</div>
+            <div class="contact-role">Технический оператор; выдача технических условий подключения к сетям</div>
+            <div class="contact-url"><a href="https://kegoc.kz" target="_blank">kegoc.kz</a></div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">⚖️</div>
+          <div>
+            <div class="contact-name">Министерство юстиции РК</div>
+            <div class="contact-role">Государственная регистрация ИС; публикация на Adilet.zan.kz</div>
+            <div class="contact-url"><a href="https://adilet.zan.kz" target="_blank">adilet.zan.kz</a></div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">🏙️</div>
+          <div>
+            <div class="contact-name">Акимат города (Астана / Алматы)</div>
+            <div class="contact-role">Поддержка проекта; согласование земельных вопросов; письмо поддержки</div>
+          </div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon">🌿</div>
+          <div>
+            <div class="contact-name">Министерство экологии РК</div>
+            <div class="contact-role">Согласование ОВОС и экологических мер; принципиальное согласие</div>
+          </div>
+        </div>
+        <div class="contact-card" style="border-bottom:none">
+          <div class="contact-icon">🌍</div>
+          <div>
+            <div class="contact-name">Комитет по земельным ресурсам</div>
+            <div class="contact-role">Согласование вопросов землепользования</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏱️ Этап Р-1: Что происходит при замечаниях Совета рынка</div>
+        <table>
+          <tr><th>Критерий</th><th>Результат при несоответствии</th></tr>
+          <tr><td>Отсутствует документ о статусе ЭПО</td><td><span class="badge badge-red">🔴 Отклонение пакета</span></td></tr>
+          <tr><td>Отсутствует Форма основных параметров (Б-1)</td><td><span class="badge badge-red">🔴 Отклонение</span></td></tr>
+          <tr><td>Отсутствует хотя бы одно ценовое предложение</td><td><span class="badge badge-red">🔴 Отклонение</span></td></tr>
+          <tr><td>Отсутствует письмо банка о финансировании</td><td><span class="badge badge-red">🔴 Отклонение</span></td></tr>
+          <tr><td>Документы не на обоих языках (каз + рус)</td><td><span class="badge badge-yellow">🟡 Замечание</span></td></tr>
+          <tr><td>Документы устарели (> 30 дней)</td><td><span class="badge badge-yellow">🟡 Замечание</span></td></tr>
+          <tr><td>Пакет полный и корректный</td><td><span class="badge badge-green">✅ Переход к Этапу Р-2</span></td></tr>
+        </table>
+        <div class="alert alert-blue" style="margin-top:12px">
+          <span>ℹ️</span><div>При замечаниях: ЭПО получает письменный запрос. <strong>Срок ответа — 5–7 рабочих дней.</strong></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+const pages = {
+  'dashboard': 'Дашборд проекта',
+  'timeline': 'Календарная дорожная карта',
+  'checklist': 'Чек-лист документов',
+  'pricing': 'Три ценовых предложения',
+  'project': 'Параметры ПГТЭС 165 МВт',
+  'risks': 'Риски и сценарии',
+  'agreement': 'Структура инвестиционного соглашения',
+  'legal': 'Правовая база',
+  'contacts': 'Органы и контакты',
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('topbar-title').textContent = pages[id] || id;
+  event.currentTarget.classList.add('active');
+}
+
+function toggleBlock(id) {
+  // blocks are always visible — header just for visual
+}
+
+function updateChecklist() {
+  const all = document.querySelectorAll('#page-checklist .block-items input[type=checkbox]');
+  let checked = 0;
+  all.forEach(cb => {
+    const item = cb.closest('.check-item');
+    if (cb.checked) { checked++; item.classList.add('checked'); }
+    else { item.classList.remove('checked'); }
+  });
+  const total = all.length;
+  const pct = Math.round(checked / total * 100);
+  document.getElementById('check-count').textContent = checked + ' / ' + total;
+  document.getElementById('check-pct').textContent = pct + '%';
+  document.getElementById('check-bar').style.width = pct + '%';
+
+  // per-block counts
+  ['A','B','C','D'].forEach(b => {
+    const items = document.querySelectorAll('#block' + b + ' input[type=checkbox]');
+    let c = 0;
+    items.forEach(i => { if (i.checked) c++; });
+    document.getElementById('count' + b).textContent = c + ' / ' + items.length + ' готово';
+  });
+
+  // dashboard progress
+  const aItems = document.querySelectorAll('#blockA input[type=checkbox]');
+  let aC = 0; aItems.forEach(i => { if(i.checked) aC++; });
+  const pct0 = Math.round(aC / aItems.length * 100);
+  document.getElementById('bar0').style.width = pct0 + '%';
+  document.getElementById('prog0').textContent = pct0 + '%';
+
+  const summary = checked === total
+    ? '🎉 Все документы отмечены как готовые!'
+    : (checked === 0 ? 'Отметьте документы для расчёта прогресса' : `Подготовлено ${checked} из ${total} документов (${pct}%)`);
+  document.getElementById('checklist-summary').textContent = summary;
+}
+
+function toggleAccord(el) {
+  const body = el.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  el.querySelector('span:last-child').textContent = isOpen ? '▼' : '▲';
+}
+</script>
+</body>
+</html>
